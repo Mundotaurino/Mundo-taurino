@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17251c">
+<title>Mundo Taurino</title>
+<style>
+:root{--gold:#e7bd59;--dark:#17251c;--panel:#203328}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bb7c2;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#view{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:env(safe-area-inset-top,8px);left:9px;right:9px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 3px #000}
+#logo{font-weight:950;letter-spacing:1px;color:var(--gold);font-size:clamp(16px,4vw,22px)}#state{font-size:11px;text-align:right;max-width:48%}
+.panel{background:#142219ed;border:1px solid #e7bd5990;border-radius:14px;padding:13px;box-shadow:0 8px 26px #0006}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#08130dcc}
+#card{width:min(540px,100%);max-height:94dvh;overflow:auto}
+h1{text-align:center;color:var(--gold);font-size:clamp(29px,8vw,43px);margin:0;font-weight:950}
+.sub{text-align:center;color:#dce5d9;font-size:12px;margin:0 0 13px}
+label{display:block;color:#f0d99b;font-size:12px;margin:9px 0 4px}
+input,select{width:100%;padding:11px;border-radius:9px;border:1px solid #667b69;background:#293d30;color:white;font-size:15px}
+button{border:1px solid #e7bd5999;background:#304a37;color:#fff;border-radius:10px;padding:10px;font-weight:750;font-size:13px}
+button:active{transform:scale(.97);background:#4d694f}
+.primary{width:100%;background:var(--gold);color:#18241b;border:0;font-size:17px;margin-top:13px;padding:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.note{font-size:11px;color:#c9d6c9;line-height:1.45;margin-top:10px}
+#hud{display:none;position:fixed;inset:0;pointer-events:none}
+#hud button,#hud .panel{pointer-events:auto}
+#stats{position:absolute;top:54px;left:8px;max-width:185px;font-size:11px;line-height:1.45}
+#actions{position:absolute;right:8px;top:54px;display:flex;flex-direction:column;gap:6px}
+#actions button{background:#17251cdd}
+#controls{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,44px);gap:4px;pointer-events:auto}
+.pad button{padding:0;font-size:18px;background:#17251cdd}
+#right{display:flex;gap:6px;pointer-events:auto;align-items:end}
+#right button{min-width:50px;min-height:47px;background:#17251cdd}
+#toast{display:none;position:absolute;left:50%;bottom:116px;transform:translateX(-50%);max-width:90%;background:#142219ed;border:1px solid var(--gold);padding:9px 12px;border-radius:10px;font-size:12px;text-align:center}
+#exit{position:fixed;bottom:8px;left:8px;display:none}
+#modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;padding:15px}
+#modal .panel{width:min(420px,100%);max-height:80dvh;overflow:auto}
+.small{font-size:11px;color:#cad7c9}
+@media(min-width:700px){#controls{left:calc(50% - 320px);right:calc(50% - 320px)}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="top"><div id="logo">MUNDO TAURINO</div><div id="state">Prototipo jugable · móvil y ordenador</div></div>
+<div id="menu"><div id="card" class="panel">
+<h1>MUNDO TAURINO</h1><div class="sub">Vive la fiesta · Primera versión de prueba</div>
+<label>Nombre de jugador (guardado en este dispositivo)</label><input id="player" maxlength="16" placeholder="Tu nombre de jugador">
+<label>Mapa</label><select id="map"><option value="pueblo">Pueblo · recorrido cerrado</option><option value="calles">Calles abiertas</option><option value="plaza">Plaza de festejos</option><option value="finca">Ganadería</option></select>
+<label>Modo</label><select id="mode"><option value="encierro">Encierro cerrado</option><option value="abierto">Encierro abierto</option><option value="bous">Bous al Carrer</option><option value="cortes">Concurso de cortes · arcade</option><option value="cajon">Desencajonamiento · simulación</option><option value="ganaderia">Visita a la ganadería</option></select>
+<label>Animal de la simulación</label><select id="bull"><option value="Relámpago">Relámpago · veloz</option><option value="Serrano">Serrano · equilibrado</option><option value="Morenito">Morenito · resistente</option><option value="Castaño">Castaño · ágil</option></select>
+<div class="grid"><button id="profile">Mi progreso</button><button id="bullInfo">Ficha del toro</button><button id="penya">Mi peña (demo)</button><button id="cajon">Cajones (demo)</button></div>
+<div id="detail" class="note">Elige las opciones y entra. En esta versión el progreso se guarda localmente en este navegador.</div>
+<button class="primary" id="start">JUGAR</button>
+<div class="note">Aviso: es una simulación ficticia. Las cuentas online, el chat y el multijugador todavía requieren un servidor; este prototipo no solicita contraseñas ni datos personales.</div>
+</div></div>
+<div id="hud">
+ <div id="stats" class="panel">Jugador: <b id="who">—</b><br>Mapa: <b id="mapName">—</b><br>Modo: <b id="modeName">—</b><br>Récord local: <b id="record">0</b></div>
+ <div id="actions"><button id="camera">Cámara: 3ª persona</button><button id="changeBull">Cambiar toro</button><button id="task">Acción de modo</button></div>
+ <div id="controls"><div class="pad">
+ <span></span><button data-move="forward">▲</button><span></span>
+ <button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button>
+ </div><div id="right"><button id="jump">SALTAR</button><button id="sprint">CORRER</button></div></div>
+ <div id="toast"></div>
+</div>
+<button id="exit">SALIR AL MENÚ</button>
+<div id="modal"><div class="panel"><div id="modalText"></div><button id="closeModal" style="margin-top:12px;width:100%">Cerrar</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#view');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bc4ce); scene.fog=new THREE.Fog(0x9bc4ce,38,105);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=innerWidth>700;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f5ff,0x64734a,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-15,28,12);sun.castShadow=innerWidth>700;scene.add(sun);
+const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x738b56));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,100),mat(0xb6a58a));road.rotation.x=-Math.PI/2;road.position.y=.015;scene.add(road);
+const road2=new THREE.Mesh(new THREE.PlaneGeometry(100,12),mat(0xb6a58a));road2.rotation.x=-Math.PI/2;road2.position.y=.02;scene.add(road2);
+function box(w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function buildWorld(kind){
+ while(scene.children.length>5)scene.remove(scene.children[scene.children.length-1]);
+ scene.add(ground,road,road2);
+ if(kind==='plaza'){
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(18,18,.25,48),mat(0xd4b77c));ring.position.set(0,.13,0);scene.add(ring);
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(13,13,.28,48),mat(0xc9a66e));inner.position.set(0,.28,0);scene.add(inner);
+  for(let i=0;i<24;i++){let a=i*Math.PI/12;box(1.3,3,1.1,0xd8c5a0,17*Math.cos(a),1.6,17*Math.sin(a))}
+ }else{
+  for(let i=0;i<18;i++){
+   const x=(i%2?1:-1)*(10+Math.random()*4),z=-40+i*5;
+   if(kind==='calles') {box(8,5,7,i%2?0xd4b68c:0xc98e6e,x,2.5,z);box(8.2,.5,7.2,0x965b45,x,5.25,z)}
+   else if(kind==='finca'){box(9,4,8,0xd5c49c,x,2,z);box(9.2,.45,8.2,0x8d5140,x,4.2,z)}
+   else {box(8,5,7,i%2?0xe0c69b:0xc58c6b,x,2.5,z);box(8.2,.5,7.2,0x985b42,x,5.25,z)}
+  }
+ }
+ // wooden safety barriers, stylised and decorative
+ for(let z=-35;z<38;z+=4){box(.22,1.35,.22,0x765034,-6,.68,z);box(.22,1.35,.22,0x765034,6,.68,z);box(.22,.18,12,0x9b7047,-6,1.05,z);box(.22,.18,12,0x9b7047,6,1.05,z)}
+ // distant hills
+ for(let i=0;i<12;i++){let hill=new THREE.Mesh(new THREE.SphereGeometry(9+Math.random()*7,12,8),mat(i%2?0x829b65:0x91a86d));hill.scale.y=.38;hill.position.set(-65+i*12,-2,-70-Math.random()*25);scene.add(hill)}
+}
+function makePerson(){
+ const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.8,4,8),mat(0x243e9a));body.position.y=1;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),mat(0xe6b98d));head.position.y=1.65;g.add(head);
+ const legs=mat(0x20252a);for(const x of [-.18,.18]){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.18),legs);l.position.set(x,.35,0);g.add(l)}
+ g.position.set(0,0,12);scene.add(g);return g;
+}
+function makeBull(color=0x49352a){
+ const g=new THREE.Group();const dark=mat(color),horn=mat(0xe9d7a5);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.62,.9,5,10),dark);torso.rotation.z=Math.PI/2;torso.position.y=.95;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),dark);head.position.set(0,1.05,-.85);g.add(head);
+ for(const x of [-.34,.34]){let h=new THREE.Mesh(new THREE.ConeGeometry(.10,.65,8),horn);h.position.set(x,1.55,-.92);h.rotation.z=x<0?.5:-.5;g.add(h)}
+ for(const x of [-.4,.4])for(const z of [-.35,.35]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.65,8),dark);leg.position.set(x,.35,z);g.add(leg)}
+ g.position.set(0,0,-8);scene.add(g);return g;
+}
+const player=makePerson();let bull=makeBull();let mapKind='pueblo',mode='encierro',bullName='Relámpago',camMode=1,move={forward:false,back:false,left:false,right:false},sprinting=false,jumpUntil=0,playing=false,score=0,actionCount=0;
+const profiles={Relámpago:{speed:1.55,stamina:72,agility:84,color:0x3a2922},Serrano:{speed:1.15,stamina:88,agility:68,color:0x4a382b},Morenito:{speed:1.05,stamina:96,agility:57,color:0x211b19},Castaño:{speed:1.3,stamina:78,agility:92,color:0x765037}};
+const mapLabels={pueblo:'Pueblo',calles:'Calles abiertas',plaza:'Plaza',finca:'Ganadería'},modeLabels={encierro:'Encierro cerrado',abierto:'Encierro abierto',bous:'Bous al Carrer',cortes:'Concurso de cortes',cajon:'Desencajonamiento',ganaderia:'Visita a la ganadería'};
+function showToast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.style.display='none',2500)}
+function getSave(){try{return JSON.parse(localStorage.getItem('mt-save')||'{}')}catch{return {}}}
+function save(){const s=getSave();s.player=document.querySelector('#player').value.trim()||'Jugador';s.score=Math.max(s.score||0,score);s.actions=(s.actions||0)+1;localStorage.setItem('mt-save',JSON.stringify(s));document.querySelector('#record').textContent=s.score||0}
+function details(t){document.querySelector('#detail').textContent=t}
+document.querySelector('#profile').onclick=()=>{const s=getSave();details(`Progreso de este dispositivo: ${s.player||'sin jugador'} · puntos guardados: ${s.score||0} · acciones: ${s.actions||0}. No es una cuenta online.`)};
+document.querySelector('#bullInfo').onclick=()=>{const p=profiles[document.querySelector('#bull').value];details(`${document.querySelector('#bull').value}: velocidad ${p.speed*100|0}/100 · resistencia ${p.stamina}/100 · agilidad ${p.agility}/100. Estadísticas ficticias de la IA.`)};
+document.querySelector('#penya').onclick=()=>details('Peñas: pantalla de demostración. Crear peña, invitaciones y chat online se conectarán cuando exista servidor.');
+document.querySelector('#cajon').onclick=()=>details('Cajones: en esta demo puedes probar la acción de apertura/cierre con el botón de acción durante el modo Desencajonamiento.');
+document.querySelector('#start').onclick=()=>{
+ mapKind=document.querySelector('#map').value;mode=document.querySelector('#mode').value;bullName=document.querySelector('#bull').value;
+ buildWorld(mapKind);scene.remove(player);const p=makePerson();player.position.copy(p.position);scene.remove(p);
+ scene.remove(bull);bull=makeBull(profiles[bullName].color);
+ document.querySelector('#who').textContent=document.querySelector('#player').value.trim()||'Jugador';
+ document.querySelector('#mapName').textContent=mapLabels[mapKind];document.querySelector('#modeName').textContent=modeLabels[mode];
+ const s=getSave();document.querySelector('#record').textContent=s.score||0;
+ document.querySelector('#menu').style.display='none';document.querySelector('#hud').style.display='block';document.querySelector('#exit').style.display='block';playing=true;
+ showToast('¡A jugar! Usa las flechas para moverte.');save();
+};
+document.querySelector('#exit').onclick=()=>{playing=false;document.querySelector('#menu').style.display='flex';document.querySelector('#hud').style.display='none';document.querySelector('#exit').style.display='none';save()};
+document.querySelector('#camera').onclick=()=>{camMode=(camMode+1)%4;document.querySelector('#camera').textContent=['Cámara: 1ª persona','Cámara: 3ª persona','Cámara: alejada','Cámara: aérea'][camMode]};
+document.querySelector('#changeBull').onclick=()=>{const names=Object.keys(profiles);bullName=names[(names.indexOf(bullName)+1)%names.length];scene.remove(bull);bull=makeBull(profiles[bullName].color);showToast('Toro seleccionado: '+bullName)};
+document.querySelector('#task').onclick=()=>{actionCount++;if(mode==='cajon')showToast(actionCount%2?'Simulación: puerta del cajón abierta':'Simulación: puerta del cajón cerrada');else if(mode==='ganaderia')showToast('Has inspeccionado la zona de la ganadería');else showToast('Acción de juego registrada');score+=10;save()};
+document.querySelector('#jump').onpointerdown=()=>{jumpUntil=performance.now()+450};
+document.querySelector('#sprint').onpointerdown=()=>{sprinting=true};document.querySelector('#sprint').onpointerup=()=>sprinting=false;document.querySelector('#sprint').onpointerleave=()=>sprinting=false;
+document.querySelectorAll('[data-move]').forEach(b=>{const k=b.dataset.move;b.onpointerdown=e=>{e.preventDefault();move[k]=true;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>move[k]=false});
+addEventListener('keydown',e=>{const k={ArrowUp:'forward',w:'forward',ArrowDown:'back',s:'back',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(k)move[k]=true;if(e.key==='Shift')sprinting=true});
+addEventListener('keyup',e=>{const k={ArrowUp:'forward',w:'forward',ArrowDown:'back',s:'back',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'}[e.key];if(k)move[k]=false;if(e.key==='Shift')sprinting=false});
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(playing){
+  const speed=(sprinting?8:5)*dt;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.back?1:0)-(move.forward?1:0);const len=Math.hypot(dx,dz)||1;
+  player.position.x+=dx/len*speed;player.position.z+=dz/len*speed;player.position.x=THREE.MathUtils.clamp(player.position.x,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z,-42,42);
+  if(dx||dz)player.rotation.y=Math.atan2(dx,dz);
+  player.position.y=now<jumpUntil?Math.sin((jumpUntil-now)/450*Math.PI)*.9:0;
+  // A gentle, non-contacting roaming AI target keeps the scene alive.
+  const target=new THREE.Vector3(Math.sin(now*.00035)*5,0,Math.cos(now*.00025)*11-8);
+  bull.position.lerp(target,dt*.12);bull.rotation.y=Math.sin(now*.0004)*.35;
+ }
+ const target=new THREE.Vector3(player.position.x,player.position.y+1,player.position.z);
+ if(camMode===0){camera.position.set(target.x,target.y+0.12,target.z);camera.lookAt(target.x+Math.sin(player.rotation.y)*8,target.y,target.z+Math.cos(player.rotation.y)*8)}
+ if(camMode===1){const off=new THREE.Vector3(0,5,8).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);camera.position.copy(target).add(off);camera.lookAt(target)}
+ if(camMode===2){const off=new THREE.Vector3(0,9,15).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);camera.position.copy(target).add(off);camera.lookAt(target)}
+ if(camMode===3){camera.position.set(player.position.x,26,player.position.z+.1);camera.lookAt(player.position.x,0,player.position.z-3)}
+ if(!playing){camera.position.set(0,12,24);camera.lookAt(0,0,0)}
+ renderer.render(scene,camera);
+}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+document.querySelector('#closeModal').onclick=()=>document.querySelector('#modal').style.display='none';
+</script>
+</body></html>
